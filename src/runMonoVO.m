@@ -1,6 +1,6 @@
 function [estPoses, inlierRatio, scales] = runMonoVO(images, K, distCoeffs, gtPoses, opts)
 % RUNMONOVO
-% OdomÃ©trie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + Ã©chelle GT)
+% Odométrie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + échelle GT)
 % Compatible MATLAB R2018b
 
 if nargin < 5 || isempty(opts), opts = struct(); end
@@ -11,7 +11,9 @@ if ~isfield(opts,'MinContrast'),      opts.MinContrast = 0.06; end
 if ~isfield(opts,'MatchRatio'),       opts.MatchRatio = 0.85; end
 if ~isfield(opts,'MatchThreshold'),   opts.MatchThreshold = 25; end
 if ~isfield(opts,'MinMatches'),       opts.MinMatches = 12; end
-if ~isfield(opts,'RANSACConfidence'), opts.RANSACConfidence = 99.5; end
+if ~isfield(opts,'RANSACConfidence'), opts.RANSACConfidence = 99.0; end
+if ~isfield(opts,'MaxNumTrials'),     opts.MaxNumTrials     = 5000; end
+if ~isfield(opts,'MaxDistance'),      opts.MaxDistance      = 2.5;  end
 
 if isinf(opts.MaxFrames)
     N = length(images);
@@ -23,7 +25,7 @@ estPoses    = repmat(eye(4), [1 1 N]);
 inlierRatio = zeros(max(N-1, 0), 1);
 scales      = zeros(max(N-1, 0), 1);
 
-% Aligne la pose initiale estimÃ©e sur la premiÃ¨re pose ground truth
+% Aligne la pose initiale estimée sur la première pose ground truth
 estPoses(:, :, 1) = gtPoses(:, :, 1);
 
 imageSize  = [480 640];
@@ -34,7 +36,7 @@ intrinsics = cameraIntrinsics([K(1,1) K(2,2)], [K(1,3) K(2,3)], imageSize, ...
 prevValidPoints = [];
 prevFeatures    = [];
 
-fprintf('DÃ©marrage odomÃ©trie visuelle monoculaire...\n');
+fprintf('Démarrage odométrie visuelle monoculaire...\n');
 
 for k = 1:N
     I = imread(images{k});
@@ -55,7 +57,7 @@ for k = 1:N
         continue;
     end
 
-    % Ã‰chelle depuis vÃ©ritÃ© terrain
+    % Échelle depuis vérité terrain
     t_gt = gtPoses(1:3, 4, k) - gtPoses(1:3, 4, k-1);
     scale = norm(t_gt);
     scales(k-1) = scale;
@@ -82,10 +84,13 @@ for k = 1:N
     matched1 = prevValidPoints(indexPairs(:, 1));
     matched2 = validPoints(indexPairs(:, 2));
 
+    wState = warning('off', 'vision:ransac:maxTrialsReached');
     try
         [E, epipolarInliers] = estimateEssentialMatrix(matched1, matched2, intrinsics, ...
+            'MaxNumTrials', opts.MaxNumTrials, ...
             'Confidence', opts.RANSACConfidence, ...
-            'MaxDistance', 2.0);
+            'MaxDistance', opts.MaxDistance);
+        warning(wState);
 
         if nnz(epipolarInliers) < 6
             estPoses(:, :, k) = estPoses(:, :, k-1);
@@ -108,6 +113,7 @@ for k = 1:N
             estPoses(:, :, k) = estPoses(:, :, k-1) * T_rel;
         end
     catch
+        warning(wState);
         estPoses(:, :, k) = estPoses(:, :, k-1);
     end
 
@@ -121,6 +127,6 @@ for k = 1:N
 end
 
 if N > 1
-    fprintf('OdomÃ©trie terminÃ©e. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
+    fprintf('Odométrie terminée. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
 end
 end
