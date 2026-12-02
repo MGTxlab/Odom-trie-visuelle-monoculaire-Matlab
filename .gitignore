@@ -1,0 +1,16 @@
+# Données et archives volumineuses
+data/
+*.tgz
+*.tar.gz
+*.zip
+*.png
+*.jpg
+*.jpeg
+
+# Fichiers temporaires et résultats locaux lourds
+outputs/
+*.fig
+*.mat
+*.asv
+*.mlx~
+EOF
