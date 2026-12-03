@@ -1,6 +1,6 @@
 function metrics = computeMetrics(estPoses, gtPoses)
-% COMPUTEMETRICS Calcule ATE RMSE, RPE RMSE, erreur finale, distance et dérive (%)
-% Évite les NaN en filtrant les valeurs non finies.
+% COMPUTEMETRICS Calcule ATE RMSE, RPE RMSE, erreur finale, distance et derive (%)
+% Evite les NaN en filtrant les valeurs non finies.
 
 N = size(estPoses, 3);
 estPos = squeeze(estPoses(1:3, 4, :))'; % [N x 3]
@@ -9,7 +9,7 @@ gtPos  = squeeze(gtPoses(1:3, 4, :))';  % [N x 3]
 if size(estPos, 2) ~= 3, estPos = estPos'; end
 if size(gtPos, 2)  ~= 3, gtPos  = gtPos';  end
 
-% Alignement rigide (sans mise à l'échelle) sur positions
+% Alignement rigide (sans mise a l'echelle) sur positions
 [R_align, t_align] = rigidAlign3D(estPos, gtPos);
 estAligned = (R_align * estPos')' + t_align';
 
@@ -60,17 +60,17 @@ metrics.FinalError   = finalErr;
 metrics.TotalDist    = totalDist;
 metrics.DriftPercent = driftPercent;
 
-fprintf('\n========== MÉTRIQUES ==========\n');
+fprintf('\n========== METRIQUES ==========\n');
 fprintf('ATE RMSE       : %.4f m\n', metrics.ATE_RMSE);
 fprintf('RPE RMSE       : %.4f m\n', metrics.RPE_RMSE);
 fprintf('Erreur finale  : %.4f m\n', metrics.FinalError);
 fprintf('Distance totale: %.2f m\n', metrics.TotalDist);
-fprintf('Dérive         : %.2f %%\n', metrics.DriftPercent);
+fprintf('Derive         : %.2f %%\n', metrics.DriftPercent);
 fprintf('================================\n');
 end
 
 function [R, t] = rigidAlign3D(A, B)
-% Aligne les points A [N x 3] vers B [N x 3] au sens des moindres carrés
+% Aligne les points A [N x 3] vers B [N x 3] au sens des moindres carres
 valid = all(isfinite(A), 2) & all(isfinite(B), 2);
 A = A(valid, :);
 B = B(valid, :);

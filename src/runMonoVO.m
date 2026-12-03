@@ -1,6 +1,6 @@
 function [estPoses, inlierRatio, scales] = runMonoVO(images, K, distCoeffs, gtPoses, opts)
 % RUNMONOVO
-% Odométrie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + échelle GT)
+% Odometrie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + echelle GT)
 % Compatible MATLAB R2018b
 
 if nargin < 5 || isempty(opts), opts = struct(); end
@@ -25,7 +25,7 @@ estPoses    = repmat(eye(4), [1 1 N]);
 inlierRatio = zeros(max(N-1, 0), 1);
 scales      = zeros(max(N-1, 0), 1);
 
-% Aligne la pose initiale estimée sur la première pose ground truth
+% Aligne la pose initiale estimee sur la premiere pose ground truth
 estPoses(:, :, 1) = gtPoses(:, :, 1);
 
 imageSize  = [480 640];
@@ -36,7 +36,7 @@ intrinsics = cameraIntrinsics([K(1,1) K(2,2)], [K(1,3) K(2,3)], imageSize, ...
 prevValidPoints = [];
 prevFeatures    = [];
 
-fprintf('Démarrage odométrie visuelle monoculaire...\n');
+fprintf('Demarrage odometrie visuelle monoculaire...\n');
 
 for k = 1:N
     I = imread(images{k});
@@ -57,7 +57,7 @@ for k = 1:N
         continue;
     end
 
-    % Échelle depuis vérité terrain
+    % Echelle depuis verite terrain
     t_gt = gtPoses(1:3, 4, k) - gtPoses(1:3, 4, k-1);
     scale = norm(t_gt);
     scales(k-1) = scale;
@@ -127,6 +127,6 @@ for k = 1:N
 end
 
 if N > 1
-    fprintf('Odométrie terminée. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
+    fprintf('Odometrie terminee. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
 end
 end

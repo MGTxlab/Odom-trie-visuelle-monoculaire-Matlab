@@ -1,5 +1,5 @@
 function [optPoses, infoLC] = run_loop_closure(estPoses)
-% RUN_LOOP_CLOSURE Détection et correction de boucle filtrée (compatible R2018b)
+% RUN_LOOP_CLOSURE Detection et correction de boucle filtree (compatible R2018b)
 
 N = size(estPoses, 3);
 optPoses = estPoses;
@@ -12,10 +12,10 @@ end
 pos = squeeze(estPoses(1:3, 4, :))';
 if size(pos, 2) ~= 3, pos = pos'; end
 
-minGap     = 60;          % écart minimal en frames pour une vraie boucle
-stepStride = 15;          % pas d'échantillonnage pour éviter les doublons voisins
+minGap     = 60;          % ecart minimal en frames pour une vraie boucle
+stepStride = 15;          % pas d'echantillonnage pour eviter les doublons voisins
 distThresh = 0.12;        % distance spatiale max (m)
-maxAngleDeg = 25;         % écart d'orientation max entre i et j (degrés)
+maxAngleDeg = 25;         % ecart d'orientation max entre i et j (degres)
 cosThresh  = cosd(maxAngleDeg);
 
 loopPairs = [];
@@ -43,7 +43,7 @@ if isempty(loopPairs)
     return;
 end
 
-% Applique une correction douce uniquement sur la paire la plus éloignée temporellement
+% Applique une correction douce uniquement sur la paire la plus eloignee temporellement
 [~, bestIdx] = max(loopPairs(:, 2) - loopPairs(:, 1));
 idxStart = loopPairs(bestIdx, 1);
 idxEnd   = loopPairs(bestIdx, 2);

@@ -1,6 +1,6 @@
 function [images, K, distCoeffs, gtPoses, timestamps] = loadDataset(datasetPath, seqName, maxFrames)
 % LOADDATASET
-% Charge une séquence TUM RGB-D (freiburg1 ou freiburg2) - compatible R2018b
+% Charge une sequence TUM RGB-D (freiburg1 ou freiburg2) - compatible R2018b
 %
 % Exemple :
 %   [imgs, K, dist, gt, ts] = loadDataset(fullfile(pwd,'data'), ...
@@ -21,7 +21,7 @@ if exist(gtTxt, 'file') ~= 2
     error('Fichier groundtruth.txt introuvable : %s', gtTxt);
 end
 
-% ---------- Paramètres caméra (TUM2.yaml + officiels) ----------
+% ---------- Parametres camera (TUM2.yaml + officiels) ----------
 if ~isempty(strfind(seqName, 'freiburg2'))
     fx = 520.908620;
     fy = 521.007327;
@@ -32,7 +32,7 @@ elseif ~isempty(strfind(seqName, 'freiburg1'))
     fx = 517.3; fy = 516.5; cx = 318.6; cy = 255.3;
     distCoeffs = [0.2624, -0.9531, -0.0054, 0.0026, 1.1633];
 else
-    error('Séquence non reconnue (freiburg1 ou freiburg2 attendu).');
+    error('Sequence non reconnue (freiburg1 ou freiburg2 attendu).');
 end
 
 K = [fx 0 cx; 0 fy cy; 0 0 1];
@@ -60,7 +60,7 @@ fclose(fidGt);
 gtData = cell2mat(rawGt);
 
 if isempty(rgbTimestamps) || isempty(gtData)
-    error('Données vides dans rgb.txt ou groundtruth.txt pour la séquence %s.', seqName);
+    error('Donnees vides dans rgb.txt ou groundtruth.txt pour la sequence %s.', seqName);
 end
 
 if isinf(maxFrames)
@@ -87,7 +87,7 @@ for k = 1:N
 end
 
 fprintf('======================================================\n');
-fprintf('Séquence : %s\n', seqName);
+fprintf('Sequence : %s\n', seqName);
 fprintf('Images   : %d\n', N);
 fprintf('K =\n'); disp(K);
 fprintf('Distorsion [k1 k2 p1 p2 k3] = [%.6f %.6f %.6f %.6f %.6f]\n', distCoeffs);

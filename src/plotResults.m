@@ -1,8 +1,8 @@
 function plotResults(estPoses, gtPoses, metrics, titleStr)
-% PLOTRESULTS Affiche la trajectoire estimée vs vérité terrain (3D et plan X-Z)
+% PLOTRESULTS Affiche la trajectoire estimee vs verite terrain (3D et plan X-Z)
 
 if nargin < 4
-    titleStr = 'Résultats Odométrie Visuelle';
+    titleStr = 'Resultats Odometrie Visuelle';
 end
 
 estPos = squeeze(estPoses(1:3, 4, :))';
@@ -18,7 +18,7 @@ plot3(estPos(:,1), estPos(:,2), estPos(:,3), 'r--', 'LineWidth', 1.5);
 plot3(gtPos(1,1), gtPos(1,2), gtPos(1,3), 'go', 'MarkerSize', 8, 'MarkerFaceColor', 'g');
 grid on; axis equal;
 xlabel('X (m)'); ylabel('Y (m)'); zlabel('Z (m)');
-legend('Vérité terrain (GT)', 'Estimée (VO)', 'Départ', 'Location', 'best');
+legend('Verite terrain (GT)', 'Estimee (VO)', 'Depart', 'Location', 'best');
 title(sprintf('%s (3D)', titleStr), 'Interpreter', 'none');
 
 subplot(1, 2, 2);
@@ -27,8 +27,8 @@ plot(estPos(:,1), estPos(:,3), 'r--', 'LineWidth', 1.5);
 plot(gtPos(1,1), gtPos(1,3), 'go', 'MarkerSize', 8, 'MarkerFaceColor', 'g');
 grid on; axis equal;
 xlabel('X (m)'); ylabel('Z (m)');
-legend('Vérité terrain (GT)', 'Estimée (VO)', 'Départ', 'Location', 'best');
-title(sprintf('ATE RMSE: %.3f m | Dérive: %.2f%%', metrics.ATE_RMSE, metrics.DriftPercent), ...
+legend('Verite terrain (GT)', 'Estimee (VO)', 'Depart', 'Location', 'best');
+title(sprintf('ATE RMSE: %.3f m | Derive: %.2f%%', metrics.ATE_RMSE, metrics.DriftPercent), ...
       'Interpreter', 'none');
 
 drawnow;

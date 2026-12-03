@@ -1,11 +1,11 @@
 %% ============================================================
-%  MAIN - Odométrie Visuelle Monoculaire (Sujet 23)
+%  MAIN - Odometrie Visuelle Monoculaire (Sujet 23)
 %  Compatible MATLAB R2018b
 %  ============================================================
 clear; close all; clc;
 addpath(fullfile(pwd, 'src'));
 
-%% ---------- Paramètres à modifier ----------
+%% ---------- Parametres a modifier ----------
 datasetPath = fullfile(pwd, 'data');
 
 sequences = { ...
@@ -14,7 +14,7 @@ sequences = { ...
     'rgbd_dataset_freiburg1_desk' ...
 };
 
-maxFrames     = 400;    % mets inf pour toute la séquence
+maxFrames     = 400;    % mets inf pour toute la sequence
 doLoopClosure = true;   % true = active l'extension fermeture de boucle
 
 opts.MaxFrames        = maxFrames;
@@ -26,7 +26,7 @@ opts.MatchThreshold   = 25;
 opts.MinMatches       = 12;
 opts.RANSACConfidence = 99.5;
 
-% Dossier de sortie dédié (n'écrase pas le dossier existant 'result' à la racine)
+% Dossier de sortie dedie (n'ecrase pas le dossier existant 'result' a la racine)
 outMetricsDir = fullfile(pwd, 'outputs', 'metrics');
 if exist(outMetricsDir, 'dir') ~= 7
     mkdir(outMetricsDir);
@@ -34,31 +34,31 @@ end
 
 rootResultDir = fullfile(pwd, 'result');
 if exist(rootResultDir, 'dir') == 7
-    fprintf('NB : Le dossier "%s" existe déjà à la racine. Les nouveaux résultats sont enregistrés dans %s.\n', ...
+    fprintf('NB : Le dossier "%s" existe deja a la racine. Les nouveaux resultats sont enregistres dans %s.\n', ...
             rootResultDir, outMetricsDir);
 end
 
-%% ---------- Boucle sur les séquences ----------
+%% ---------- Boucle sur les sequences ----------
 for s = 1:numel(sequences)
     seqName = sequences{s};
     fprintf('\n============================================================\n');
-    fprintf('Séquence [%d/%d] : %s\n', s, numel(sequences), seqName);
+    fprintf('Sequence [%d/%d] : %s\n', s, numel(sequences), seqName);
     fprintf('============================================================\n');
 
     seqFolder = fullfile(datasetPath, seqName);
     if exist(seqFolder, 'dir') ~= 7
-        warning('Dossier introuvable pour la séquence "%s" (%s). Passage à la suivante.', seqName, seqFolder);
+        warning('Dossier introuvable pour la sequence "%s" (%s). Passage a la suivante.', seqName, seqFolder);
         continue;
     end
 
     %% ---- 1. Chargement ----
     [images, K, distCoeffs, gtPoses, ~] = loadDataset(datasetPath, seqName, maxFrames);
 
-    %% ---- 2. Odométrie monoculaire ----
+    %% ---- 2. Odometrie monoculaire ----
     opts.MaxFrames = maxFrames;
     [estPoses, inlierRatio, scales] = runMonoVO(images, K, distCoeffs, gtPoses, opts);
 
-    %% ---- 3. Métriques + Affichage (sans boucle) ----
+    %% ---- 3. Metriques + Affichage (sans boucle) ----
     metrics = computeMetrics(estPoses, gtPoses);
     plotResults(estPoses, gtPoses, metrics, sprintf('%s - Sans fermeture de boucle', seqName));
 
@@ -76,14 +76,14 @@ for s = 1:numel(sequences)
             plotResults(optPoses, gtPoses, metricsOpt, sprintf('%s - Avec fermeture de boucle', seqName));
 
             fprintf('\n----- Comparaison (%s) -----\n', seqName);
-            fprintf('Dérive sans boucle : %.2f %%\n', metrics.DriftPercent);
-            fprintf('Dérive avec boucle : %.2f %%\n', metricsOpt.DriftPercent);
+            fprintf('Derive sans boucle : %.2f %%\n', metrics.DriftPercent);
+            fprintf('Derive avec boucle : %.2f %%\n', metricsOpt.DriftPercent);
             fprintf('Nombre de boucles  : %d\n', infoLC.NumLoops);
         else
-            fprintf('Aucune boucle détectée sur "%s" (fermeture de boucle non appliquée).\n', seqName);
+            fprintf('Aucune boucle detectee sur "%s" (fermeture de boucle non appliquee).\n', seqName);
         end
     elseif doLoopClosure && ~hasLoopSeq
-        fprintf('Séquence marquée "no_loop" (%s) : fermeture de boucle ignorée.\n', seqName);
+        fprintf('Sequence marquee "no_loop" (%s) : fermeture de boucle ignoree.\n', seqName);
     end
 
     %% ---- 5. Sauvegarde ----
@@ -92,7 +92,7 @@ for s = 1:numel(sequences)
          'seqName', 'metrics', 'metricsOpt', 'estPoses', 'optPoses', ...
          'gtPoses', 'inlierRatio', 'scales', 'infoLC');
 
-    fprintf('Résultats sauvegardés dans : %s\n', savePath);
+    fprintf('Resultats sauvegardes dans : %s\n', savePath);
 end
 
-fprintf('\nTerminé. Tous les résultats sont dans %s\n', outMetricsDir);
+fprintf('\nTermine. Tous les resultats sont dans %s\n', outMetricsDir);
