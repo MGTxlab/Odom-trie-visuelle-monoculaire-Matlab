@@ -1,42 +1,56 @@
 function [estPoses, inlierRatio, scales] = runMonoVO(images, K, distCoeffs, gtPoses, opts)
 % RUNMONOVO
-% Odométrie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + échelle GT)
-% Compatible MATLAB R2018b
+% OdomÃ©trie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + Ã©chelle GT)
+% Compatible MATLAB R2018b.
 
-if nargin < 5 || isempty(opts), opts = struct(); end
-if ~isfield(opts,'MaxFrames'),        opts.MaxFrames = length(images); end
-if ~isfield(opts,'MinParallax'),      opts.MinParallax = 0.002; end
-if ~isfield(opts,'NumFeatures'),      opts.NumFeatures = 1500; end
-if ~isfield(opts,'MinContrast'),      opts.MinContrast = 0.06; end
-if ~isfield(opts,'MatchRatio'),       opts.MatchRatio = 0.85; end
-if ~isfield(opts,'MatchThreshold'),   opts.MatchThreshold = 25; end
-if ~isfield(opts,'MinMatches'),       opts.MinMatches = 12; end
-if ~isfield(opts,'RANSACConfidence'), opts.RANSACConfidence = 99.0; end
-if ~isfield(opts,'MaxNumTrials'),     opts.MaxNumTrials     = 5000; end
-if ~isfield(opts,'MaxDistance'),      opts.MaxDistance      = 2.5;  end
+if nargin < 5 || isempty(opts)
+    opts = struct();
+end
+if ~isfield(opts, 'MaxFrames'),        opts.MaxFrames = numel(images); end
+if ~isfield(opts, 'MinParallax'),      opts.MinParallax = 0.002; end
+if ~isfield(opts, 'NumFeatures'),      opts.NumFeatures = 1500; end
+if ~isfield(opts, 'MinContrast'),      opts.MinContrast = 0.06; end
+if ~isfield(opts, 'MatchRatio'),       opts.MatchRatio = 0.85; end
+if ~isfield(opts, 'MatchThreshold'),   opts.MatchThreshold = 25; end
+if ~isfield(opts, 'MinMatches'),       opts.MinMatches = 12; end
+if ~isfield(opts, 'RANSACConfidence'), opts.RANSACConfidence = 99.0; end
+if ~isfield(opts, 'MaxNumTrials'),     opts.MaxNumTrials = 5000; end
+if ~isfield(opts, 'MaxDistance'),      opts.MaxDistance = 2.5; end
 
-if isinf(opts.MaxFrames)
-    N = length(images);
-else
-    N = min(length(images), opts.MaxFrames);
+if isempty(images)
+    error('runMonoVO:EmptyImages', 'La liste d''images est vide.');
 end
 
-estPoses    = repmat(eye(4), [1 1 N]);
-inlierRatio = zeros(max(N-1, 0), 1);
-scales      = zeros(max(N-1, 0), 1);
+if isinf(opts.MaxFrames)
+    N = numel(images);
+else
+    N = min(numel(images), opts.MaxFrames);
+end
 
-% Aligne la pose initiale estimée sur la première pose ground truth
+estPoses    = repmat(eye(4), [1, 1, N]);
+inlierRatio = zeros(max(N - 1, 0), 1);
+scales      = zeros(max(N - 1, 0), 1);
+
+% Aligne la pose initiale estimÃ©e sur la premiÃ¨re pose ground truth
 estPoses(:, :, 1) = gtPoses(:, :, 1);
 
-imageSize  = [480 640];
-intrinsics = cameraIntrinsics([K(1,1) K(2,2)], [K(1,3) K(2,3)], imageSize, ...
-    'RadialDistortion', distCoeffs(1:2), ...
-    'TangentialDistortion', distCoeffs(3:4));
+% DÃ©termine la rÃ©solution rÃ©elle depuis la premiÃ¨re image
+firstImg = imread(images{1});
+imageSize = [size(firstImg, 1), size(firstImg, 2)];
+
+radialCoeffs = distCoeffs(1:2);
+tangCoeffs   = distCoeffs(3:4);
+intrinsics   = cameraIntrinsics([K(1,1), K(2,2)], [K(1,3), K(2,3)], imageSize, ...
+    'RadialDistortion', radialCoeffs, ...
+    'TangentialDistortion', tangCoeffs);
 
 prevValidPoints = [];
 prevFeatures    = [];
 
-fprintf('Démarrage odométrie visuelle monoculaire...\n');
+wState = warning('off', 'vision:ransac:maxTrialsReached');
+restoreWarn = onCleanup(@() warning(wState));
+
+fprintf('DÃ©marrage odomÃ©trie visuelle monoculaire (%d trames)...\n', N);
 
 for k = 1:N
     I = imread(images{k});
@@ -57,15 +71,15 @@ for k = 1:N
         continue;
     end
 
-    % Échelle depuis vérité terrain
-    t_gt = gtPoses(1:3, 4, k) - gtPoses(1:3, 4, k-1);
-    scale = norm(t_gt);
+    % Ã‰chelle mÃ©trique depuis la vÃ©ritÃ© terrain entre k-1 et k
+    t_gt      = gtPoses(1:3, 4, k) - gtPoses(1:3, 4, k-1);
+    scale     = norm(t_gt);
     scales(k-1) = scale;
 
     if validPoints.Count < opts.MinMatches || prevValidPoints.Count < opts.MinMatches
         estPoses(:, :, k) = estPoses(:, :, k-1);
-        prevValidPoints = validPoints;
-        prevFeatures    = features;
+        prevValidPoints   = validPoints;
+        prevFeatures      = features;
         continue;
     end
 
@@ -76,44 +90,43 @@ for k = 1:N
 
     if size(indexPairs, 1) < opts.MinMatches
         estPoses(:, :, k) = estPoses(:, :, k-1);
-        prevValidPoints = validPoints;
-        prevFeatures    = features;
+        prevValidPoints   = validPoints;
+        prevFeatures      = features;
         continue;
     end
 
     matched1 = prevValidPoints(indexPairs(:, 1));
     matched2 = validPoints(indexPairs(:, 2));
 
-    wState = warning('off', 'vision:ransac:maxTrialsReached');
     try
         [E, epipolarInliers] = estimateEssentialMatrix(matched1, matched2, intrinsics, ...
             'MaxNumTrials', opts.MaxNumTrials, ...
             'Confidence', opts.RANSACConfidence, ...
             'MaxDistance', opts.MaxDistance);
-        warning(wState);
 
-        if nnz(epipolarInliers) < 6
+        numInliers = nnz(epipolarInliers);
+        if numInliers < 6
             estPoses(:, :, k) = estPoses(:, :, k-1);
-            prevValidPoints = validPoints;
-            prevFeatures    = features;
+            prevValidPoints   = validPoints;
+            prevFeatures      = features;
             continue;
         end
 
-        inlierRatio(k-1) = nnz(epipolarInliers) / length(epipolarInliers);
+        inlierRatio(k-1) = numInliers / numel(epipolarInliers);
 
         [R, t] = relativeCameraPose(E, intrinsics, ...
             matched1(epipolarInliers), matched2(epipolarInliers));
 
-        if scale < opts.MinParallax || norm(t) == 0
+        tNorm = norm(t);
+        if scale < opts.MinParallax || tNorm < eps
             estPoses(:, :, k) = estPoses(:, :, k-1);
         else
-            t_dir = t(:) / norm(t);
-            t_scaled = t_dir * scale;
-            T_rel = [R', -R' * t_scaled; 0 0 0 1];
+            t_scaled = (t(:) / tNorm) * scale;
+            % relativeCameraPose donne X_c2 = R * X_c1 + t => T_{c1, c2} = [R, t; 0 0 0 1]
+            T_rel = [R, t_scaled; 0, 0, 0, 1];
             estPoses(:, :, k) = estPoses(:, :, k-1) * T_rel;
         end
     catch
-        warning(wState);
         estPoses(:, :, k) = estPoses(:, :, k-1);
     end
 
@@ -127,6 +140,6 @@ for k = 1:N
 end
 
 if N > 1
-    fprintf('Odométrie terminée. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
+    fprintf('OdomÃ©trie terminÃ©e. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
 end
 end
