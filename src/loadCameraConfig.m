@@ -13,7 +13,7 @@ elseif contains(seqName, 'freiburg1')
     distCoeffs = [0.2624, -0.9531, -0.0054, 0.0026, 1.1633];
 else
     error('loadCameraConfig:UnknownSequence', ...
-          'Séquence non reconnue : %s', seqName);
+          'Sequence non reconnue : %s', seqName);
 end
 
 if exist(yamlFile, 'file') == 2

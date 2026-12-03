@@ -1,13 +1,13 @@
 function [optPoses, infoLC] = run_loop_closure(estPoses, opts)
-% RUN_LOOP_CLOSURE Détection et correction de boucle filtrée (compatible R2018b)
+% RUN_LOOP_CLOSURE Detection et correction de boucle filtree (compatible R2018b)
 %
-% Entrées :
-%   estPoses : poses estimées (4 x 4 x N)
-%   opts     : (optionnel) structure de paramètres (MinGap, StepStride,
+% Entrees :
+%   estPoses : poses estimees (4 x 4 x N)
+%   opts     : (optionnel) structure de parametres (MinGap, StepStride,
 %              DistThresh, MaxAngleDeg, ShiftTail)
 %
 % Sorties :
-%   optPoses : poses optimisées (4 x 4 x N)
+%   optPoses : poses optimisees (4 x 4 x N)
 %   infoLC   : structure avec NumLoops, LoopPairs et SelectedPair
 
 if nargin < 2 || isempty(opts)
@@ -68,7 +68,7 @@ if isempty(loopPairs)
     return;
 end
 
-% Sélectionne la paire la plus éloignée temporellement
+% Selectionne la paire la plus eloignee temporellement
 [~, bestIdx] = max(loopPairs(:, 2) - loopPairs(:, 1));
 idxStart = loopPairs(bestIdx, 1);
 idxEnd   = loopPairs(bestIdx, 2);
@@ -76,13 +76,13 @@ span     = idxEnd - idxStart;
 
 errVec = pos(idxEnd, :) - pos(idxStart, :);
 
-% Répartition progressive de l'erreur sur [idxStart + 1 .. idxEnd]
+% Repartition progressive de l'erreur sur [idxStart + 1 .. idxEnd]
 for k = (idxStart + 1):idxEnd
     alpha = (k - idxStart) / span;
     optPoses(1:3, 4, k) = optPoses(1:3, 4, k) - (alpha * errVec)';
 end
 
-% Maintient la continuité de la trajectoire après idxEnd si demandé
+% Maintient la continuite de la trajectoire apres idxEnd si demande
 if opts.ShiftTail && idxEnd < N
     for k = (idxEnd + 1):N
         optPoses(1:3, 4, k) = optPoses(1:3, 4, k) - errVec';

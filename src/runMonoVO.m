@@ -1,6 +1,6 @@
 function [estPoses, inlierRatio, scales] = runMonoVO(images, K, distCoeffs, gtPoses, opts)
 % RUNMONOVO
-% Odométrie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + échelle GT)
+% Odometrie visuelle monoculaire (FAST + FREAK + Essential/relativeCameraPose + echelle GT)
 % Compatible MATLAB R2018b.
 
 if nargin < 5 || isempty(opts)
@@ -31,10 +31,10 @@ estPoses    = repmat(eye(4), [1, 1, N]);
 inlierRatio = zeros(max(N - 1, 0), 1);
 scales      = zeros(max(N - 1, 0), 1);
 
-% Aligne la pose initiale estimée sur la première pose ground truth
+% Aligne la pose initiale estimee sur la premiere pose ground truth
 estPoses(:, :, 1) = gtPoses(:, :, 1);
 
-% Détermine la résolution réelle depuis la première image
+% Determine la resolution reelle depuis la premiere image
 firstImg = imread(images{1});
 imageSize = [size(firstImg, 1), size(firstImg, 2)];
 
@@ -50,7 +50,7 @@ prevFeatures    = [];
 wState = warning('off', 'vision:ransac:maxTrialsReached');
 restoreWarn = onCleanup(@() warning(wState));
 
-fprintf('Démarrage odométrie visuelle monoculaire (%d trames)...\n', N);
+fprintf('Demarrage odometrie visuelle monoculaire (%d trames)...\n', N);
 
 for k = 1:N
     I = imread(images{k});
@@ -71,7 +71,7 @@ for k = 1:N
         continue;
     end
 
-    % Échelle métrique depuis la vérité terrain entre k-1 et k
+    % Echelle metrique depuis la verite terrain entre k-1 et k
     t_gt      = gtPoses(1:3, 4, k) - gtPoses(1:3, 4, k-1);
     scale     = norm(t_gt);
     scales(k-1) = scale;
@@ -122,7 +122,7 @@ for k = 1:N
             estPoses(:, :, k) = estPoses(:, :, k-1);
         else
             t_scaled = (t(:) / tNorm) * scale;
-            % relativeCameraPose donne X_c2 = R * X_c1 + t => T_{c1, c2} = [R, t; 0 0 0 1]
+            % relativeCameraPose renvoie la pose de la camera 2 relative a la camera 1 : T_{c1,c2} = [R, t; 0 0 0 1]
             T_rel = [R, t_scaled; 0, 0, 0, 1];
             estPoses(:, :, k) = estPoses(:, :, k-1) * T_rel;
         end
@@ -140,6 +140,6 @@ for k = 1:N
 end
 
 if N > 1
-    fprintf('Odométrie terminée. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
+    fprintf('Odometrie terminee. Inliers moyens : %.1f %%\n', 100 * mean(inlierRatio));
 end
 end
